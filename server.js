@@ -83,8 +83,29 @@ function detectPlatform(raw) {
 /* ------------------------------------------------------------- adapters */
 
 async function tiktokInfo(url) {
-  const j = await httpGetJson('https://www.tikwm.com/api/?url=' + encodeURIComponent(url) + '&hd=1', { timeout: 25000 });
-  if (!j || j.code !== 0 || !j.data) throw Object.assign(new Error('tiktok_failed'));
+  let j = null;
+  try {
+    j = await httpGetJson('https://www.tikwm.com/api/?url=' + encodeURIComponent(url) + '&hd=1', { timeout: 25000 });
+  } catch (e) {
+    j = null;
+  }
+  if (!j || j.code !== 0 || !j.data) {
+    // fallback: some hosts are blocked by the public API, so extract directly
+    const y = await ytdlpJson(url);
+    const formats = await formatsFromYtdlp(y);
+    const info = {
+      platform: 'tiktok',
+      title: y.title || 'فيديو تيك توك',
+      thumb: y.thumbnail || null,
+      duration: y.duration || null,
+      durationText: fmtDuration(y.duration),
+      author: y.uploader || y.uploader_id || null,
+      formats,
+      note: null,
+    };
+    await fillSizes(info, y);
+    return info;
+  }
   const d = j.data;
   const formats = [];
   if (d.hdplay) formats.push({ id: 'hd', kind: 'direct', label: 'HD — بدون علامة مائية', quality: 'HD', ext: 'mp4', sizeBytes: d.hd_size || d.size || null, url: d.hdplay, recommended: true });
