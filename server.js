@@ -240,6 +240,8 @@ async function handleInfo(query, res) {
       };
       await fillSizes(info, j);
     }
+    // drop placeholder renditions whose real size turns out to be tiny
+    info.formats = (info.formats || []).filter((f) => !(f.sizeBytes && f.sizeBytes < 20000));
     info.sourceUrl = url;
     if (!info.formats || !info.formats.length) return json(res, 422, { error: 'no_formats', platform, message: 'ملقيتش جودات قابلة للتنزيل للفيديو ده.' });
     return json(res, 200, info);
