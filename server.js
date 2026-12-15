@@ -147,7 +147,10 @@ async function formatsFromYtdlp(j) {
   const hasAudio = (f) => f.acodec && f.acodec !== 'none';
   const hasVideo = (f) => f.vcodec && f.vcodec !== 'none';
   // yt-dlp leaves codecs unknown for some extractors (Instagram): treat as progressive
-  const progressive = all.filter((f) => (!f.vcodec && !f.acodec) || (hasAudio(f) && hasVideo(f)));
+  const OK_EXT = new Set(['mp4', 'm4a', 'webm', 'mov', 'mp3']);
+  const progressive = all.filter((f) => ((!f.vcodec && !f.acodec) || (hasAudio(f) && hasVideo(f)))
+    && OK_EXT.has((f.ext || '').toLowerCase())
+    && !(f.filesize && f.filesize < 20000));
   const videoOnly = all.filter((f) => hasVideo(f) && !hasAudio(f));
   const audioOnly = all.filter((f) => hasAudio(f) && !hasVideo(f));
 
